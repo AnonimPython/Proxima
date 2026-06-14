@@ -252,7 +252,7 @@ async def mod_unban_command(message: Message):
     
     with Session(engine) as session:
         user = session.exec(select(UsersSchema).where(UsersSchema.username == identifier)).first()
-        if not user:
+        if not user and identifier.isdigit():
             # Пробуем найти по ID
             user = session.exec(select(UsersSchema).where(UsersSchema.telegram_id == int(identifier))).first()
             if not user:
