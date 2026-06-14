@@ -48,53 +48,53 @@ docker compose up -d --build
 
 ### Creator
 
-| Command | Description |
-|---------|-------------|
-| `/alert` | Broadcast to all users |
+| Command            | Description               |
+| ------------------ | ------------------------- |
+| `/alert`         | Broadcast to all users    |
 | `/make_me_admin` | Grant yourself admin role |
 
 ### Admin
 
-| Command | Description |
-|---------|-------------|
+| Command             | Description           |
+| ------------------- | --------------------- |
 | `/make_moderator` | Promote user to staff |
-| `/warn` | Issue warning |
-| `/unwarn` | Remove warning |
-| `/permaban` | Permanent ban |
-| `/admin_ban` | Temporary ban |
-| `/unban` | Unban user |
-| `/banlist` | Active bans list |
-| `/banhistory` | User ban history |
+| `/warn`           | Issue warning         |
+| `/unwarn`         | Remove warning        |
+| `/permaban`       | Permanent ban         |
+| `/admin_ban`      | Temporary ban         |
+| `/unban`          | Unban user            |
+| `/banlist`        | Active bans list      |
+| `/banhistory`     | User ban history      |
 
 ### Staff
 
-| Command | Description |
-|---------|-------------|
-| `/profile @user` | View any player profile |
-| `/warns @user` | Warn history with details |
-| `/mod_ban` | Ban (max 7 days) |
-| `/mod_warn` | Issue warning |
-| `/mod_unban` | Unban (own bans) |
+| Command            | Description               |
+| ------------------ | ------------------------- |
+| `/profile @user` | View any player profile   |
+| `/warns @user`   | Warn history with details |
+| `/mod_ban`       | Ban (max 7 days)          |
+| `/mod_warn`      | Issue warning             |
+| `/mod_unban`     | Unban (own bans)          |
 
 ### All Players
 
-| Command | Description |
-|---------|-------------|
-| `/start` | Main menu |
-| `/register` | Create game profile |
-| `/profile` | Your stats |
-| `/lobby` | Join matchmaking |
-| `/history` | Match history |
-| `/stats` | Statistics |
-| `/top` | Leaderboard |
-| `/rename` | Change nickname (500 stars) |
-| `/clan` | Clan management |
-| `/report @user reason` | Report a player |
-| `/match_register` | Submit match result |
-| `/project` | About the project |
-| `/support` | Support contacts |
-| `/commands` | All commands |
-| `/help` | Help |
+| Command                  | Description                 |
+| ------------------------ | --------------------------- |
+| `/start`               | Main menu                   |
+| `/register`            | Create game profile         |
+| `/profile`             | Your stats                  |
+| `/lobby`               | Join matchmaking            |
+| `/history`             | Match history               |
+| `/stats`               | Statistics                  |
+| `/top`                 | Leaderboard                 |
+| `/rename`              | Change nickname (500 stars) |
+| `/clan`                | Clan management             |
+| `/report @user reason` | Report a player             |
+| `/match_register`      | Submit match result         |
+| `/project`             | About the project           |
+| `/support`             | Support contacts            |
+| `/commands`            | All commands                |
+| `/help`                | Help                        |
 
 ## Project Structure
 
@@ -132,11 +132,11 @@ Edit `app/config.py` to rename the project. All other settings are in `.env`.
 
 ## Roadmap
 
-- [ ] Clan system
-- [ ] More leagues
-- [ ] Star payments
+- [X] Clan system
+- [X] More leagues
+- [X] Star payments
 - [ ] Crypto payments
-- [ ] Phone verification
+- [X] Phone verification
 - [ ] Tournament bracket
 - [ ] Achievements
 - [ ] Lootboxes
