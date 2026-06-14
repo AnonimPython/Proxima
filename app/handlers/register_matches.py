@@ -14,6 +14,7 @@ from sqlmodel import Session, select
 from app.database.models import engine, MatchesSchema, MatchPlayersSchema, UsersSchema, MatchPhotosSchema, GameProfilesSchema
 from zoneinfo import ZoneInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from app.logger import logger
 
 router = Router()
 moscow_tz = ZoneInfo("Europe/Moscow")
@@ -237,7 +238,7 @@ async def process_match_photo(message: Message, state: FSMContext):
             parse_mode="HTML",
             reply_markup=get_cancel_keyboard()
         )
-        print(f"Error saving photo: {e}")
+        logger.error(f"Error saving photo: {e}")
 
 @router.message(MatchRegistrationStates.waiting_for_photo)
 async def wrong_content_type(message: Message):
