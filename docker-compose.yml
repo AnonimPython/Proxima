@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: proxima_postgres
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-proxima}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-proxima_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-proxima_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-proxima} -d ${POSTGRES_DB:-proxima_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo:
+    image: mongo:7
+    container_name: proxima_mongo
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-proxima}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASS:-proxima_pass}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-proxima_logs}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  bot:
+    build: .
+    container_name: proxima_bot
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./photo_matches:/app/photo_matches
+      - ./logs:/app/logs
+
+volumes:
+  postgres_data:
+  mongo_data:
