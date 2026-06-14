@@ -1,63 +1,55 @@
-import random
-from sqlmodel import Field, Session, SQLModel, create_engine, select, delete, Relationship
+from sqlmodel import Field, Session, SQLModel, create_engine, select
 from typing import Optional, List, Any
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-import json
+from sqlalchemy import BigInteger, text
 
 moscow_tz = ZoneInfo("Europe/Moscow")
 
 
 class UsersSchema(SQLModel, table=True):
     __tablename__ = "users"
-    
-    user_id: Optional[int] = Field(
-        default=None, primary_key=True
-    )
-    telegram_id: int = Field(
-        unique=True, index=True, nullable=False
-    )
+
+    user_id: Optional[int] = Field(default=None, primary_key=True)
+    telegram_id: int = Field(sa_type=BigInteger, unique=True, index=True, nullable=False)
     username: Optional[str] = Field(default=None)
     first_name: str = Field(nullable=False)
     last_name: Optional[str] = Field(default=None)
-    created_at: datetime = Field(
-        default_factory=lambda: datetime.now(moscow_tz)
-    )
+    phone_number: Optional[str] = Field(default=None)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
     is_banned: bool = Field(default=False)
     ban_reason: Optional[str] = Field(default=None)
-    #todo Create DB with roles for users
     role: str = Field(default="player")
-    
+    league: str = Field(default="free")  # free | pro | legend
+
 class GameProfilesSchema(SQLModel, table=True):
     __tablename__ = "game_profiles"
-    
-    game_profile_id: Optional[int] = Field(
-        default=None, primary_key=True
-    )
+
+    game_profile_id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.user_id", nullable=False)
-    nickname: str = Field(
-        nullable=False, max_length=16
-    )
-    game_id: str = Field(
-        nullable=False,
-        unique=True,
-        min_length=8,  #* Только цифры, минимум 8| Only int. Min 8
-    )
+    nickname: str = Field(nullable=False, max_length=16, unique=True)
+    game_id: str = Field(nullable=False, unique=True, min_length=8)
     level: int = Field(default=1)
     experience: int = Field(default=0)
-    #todo Create DB with leagues: Stater|Pro|Elite
-    league: str = Field(default="starter")
-    join_date: datetime = Field(
-        default_factory=lambda: datetime.now(moscow_tz)
-    )
+    league: str = Field(default="free")  #* free | pro | legend
+    join_date: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
     total_games: int = Field(default=0)
     
+class WarnsSchema(SQLModel, table=True):
+    __tablename__ = "warns"
+
+    warn_id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.user_id", nullable=False)
+    warned_by: int = Field(foreign_key="users.user_id", nullable=False)
+    reason: str = Field(nullable=False)
+    warned_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
+    expires_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz) + timedelta(days=7))
+    is_active: bool = Field(default=True)
+
 class UserStatsSchema(SQLModel, table=True):
     __tablename__ = "user_statistics"
-    
-    stats_id: Optional[int] = Field(
-        default=None, primary_key=True,
-    )
+
+    stats_id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.user_id", nullable=False)
     profile_id: int = Field(foreign_key="game_profiles.game_profile_id", nullable=False)
     kills: int = Field(default=0)
@@ -99,63 +91,38 @@ class MatchesSchema(SQLModel, table=True):
 
 class FoundMatchSchema(SQLModel, table=True):
     __tablename__ = "found_match"
-    
+
     lobby_id: Optional[int] = Field(default=None, primary_key=True)
-    # lobby_name: str = Field(default="Быстрый матч")
-    #* JSON строка с списком telegram_id игроков
-    #* JSON dict with telegram_id players for simple work
     players: str = Field(default="[]")
     max_players: int = Field(default=10)
     current_players: int = Field(default=0)
     status: str = Field(default="waiting")  #? waiting|full|started|finished
-    created_at: datetime = Field(
-        default_factory=lambda: datetime.now(moscow_tz)
-    )
+    created_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
     game_started_at: Optional[datetime] = Field(default=None)
     match_id: Optional[int] = Field(foreign_key="matches.match_id", default=None)
-    
 
-    # def get_players_list(self) -> List[int]:
-    #     """Get Python list of players"""
-    #     return json.loads(self.players)
-    
-    # def add_player(self, telegram_id: int) -> bool:
-    #     """Добавить игрока в лобби"""
-    #     '''Adding player in lobby'''
-    #     players = self.get_players_list()
-    #     if len(players) < self.max_players and telegram_id not in players:
-    #         players.append(telegram_id)
-    #         self.players = json.dumps(players)
-    #         self.current_players = len(players)
-            
-    #         #* Проверка на заполнение лобби (10 человек)
-    #         #* Cheking are lobby is full (10 players)
-    #         if self.current_players >= self.max_players:
-    #             self.status = "full"
-    #             self.game_started_at = datetime.now(moscow_tz)
-    #             return True  #* Лобби заполнено| Lobby not full
-    #         return True  #* Игрок добавлен| User added
-    #     return False  #* Не удалось добавить| Error to adding user
-    
-    # def remove_player(self, telegram_id: int) -> bool:
-    #     """Удалить игрока из лобби"""
-    #     '''Remode player from lobby'''
-    #     players = self.get_players_list()
-    #     if telegram_id in players:
-    #         players.remove(telegram_id)
-    #         self.players = json.dumps(players)
-    #         self.current_players = len(players)
-    #         #* Сбрасываем статус, т.к. лобби не полное| Reset status because lobby are empty
-    #         self.status = "waiting"  
-    #         return True
-    #     return False
-    
-    #* данная функция запускается после каждого входа любого игрока
-    #* This func activating after player connecting in lobby
     def is_full(self) -> bool:
-        """Проверить, заполнено ли лобби"""
-        '''Cheking are lobby is full (10 players)'''
+        """Проверить, заполнено ли лобби | Check if lobby is full"""
         return self.current_players >= self.max_players
+
+class ClansSchema(SQLModel, table=True):
+    __tablename__ = "clans"
+
+    clan_id: Optional[int] = Field(default=None, primary_key=True)
+    name: str = Field(unique=True, nullable=False, max_length=32)
+    tag: str = Field(nullable=False, max_length=6)
+    owner_id: int = Field(foreign_key="users.user_id", nullable=False)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
+    members_count: int = Field(default=1)
+
+class ClanMembersSchema(SQLModel, table=True):
+    __tablename__ = "clan_members"
+
+    member_id: Optional[int] = Field(default=None, primary_key=True)
+    clan_id: int = Field(foreign_key="clans.clan_id", nullable=False)
+    user_id: int = Field(foreign_key="users.user_id", nullable=False)
+    role: str = Field(default="member")  # owner | member
+    joined_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
 
 class UserBansSchema(SQLModel, table=True):
     __tablename__ = "user_bans"
@@ -182,8 +149,49 @@ class MatchPhotosSchema(SQLModel, table=True):
     uploaded_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
     status: str = Field(default="pending")  # pending, approved, rejected
     
-# Create DB
-#todo Remake to PostgreSQL (or use Supabase.com)
-#? for test I will use SQLite3
-engine = create_engine("sqlite:///database.db")
-SQLModel.metadata.create_all(engine)
+class ReportsSchema(SQLModel, table=True):
+    '''Жалобы на игроков | Player reports'''
+    __tablename__ = "reports"
+
+    report_id: Optional[int] = Field(default=None, primary_key=True)
+    reporter_id: int = Field(foreign_key="users.user_id", nullable=False)
+    reporter_username: Optional[str] = Field(default=None)
+    accused_identifier: str = Field(nullable=False)
+    reason: str = Field(nullable=False)
+    status: str = Field(default="pending")  # pending | accepted | rejected
+    accepted_by: Optional[int] = Field(default=None, foreign_key="users.user_id")
+    report_chat_message_id: Optional[int] = Field(default=None)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
+
+#* Создание БД (PostgreSQL) | Create database (PostgreSQL)
+from app.config import config as app_config
+from app.logger import logger
+
+engine = create_engine(app_config.DATABASE_URL, echo=False)
+
+#* Создаём таблицы при старте (с retry) | Create tables on startup (with retry)
+import time
+
+MAX_RETRIES = 5
+for attempt in range(1, MAX_RETRIES + 1):
+    try:
+        SQLModel.metadata.create_all(engine)
+        logger.info("✅ Database tables created | Таблицы БД созданы")
+
+        #* Миграция: telegram_id → BIGINT | Migration: telegram_id → BIGINT
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("ALTER TABLE users ALTER COLUMN telegram_id TYPE BIGINT;"))
+                conn.commit()
+            logger.info("✅ Migration: telegram_id → BIGINT")
+        except Exception:
+            pass
+
+        break
+    except Exception as e:
+        if attempt < MAX_RETRIES:
+            logger.warning(f"⏳ DB not ready (attempt {attempt}/{MAX_RETRIES}): {e}")
+            time.sleep(3)
+        else:
+            logger.error(f"❌ Failed to create tables: {e}")
+            raise
