@@ -1,10 +1,88 @@
-.venv
-.vscode
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-.Python
+# Version control and local metadata.
+# Git и локальные метаданные.
 .git
 .gitignore
+.dockerignore
 .DS_Store
+**/.DS_Store
+.vscode
+.idea
+.github
+.gitlab-ci.yml
+
+# Project docs and local compose files.
+# Документация и локальные compose-файлы.
+README.md
+README-RU.md
+PROJECT_GUIDE_EN.md
+PROJECT_GUIDE_RU.md
+LICENSE.txt
+docker-compose.yml
+docker-compose.*.yml
+scripts
+
+# Secrets and local config.
+# Секреты и локальный конфиг.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python caches and environments.
+# Кэши Python и виртуальные окружения.
+.venv
+venv
+env
+ENV
+env.bak
+venv.bak
+**/__pycache__
+**/*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.tox
+.nox
+.coverage
+.coverage.*
+coverage.xml
+htmlcov
+*.egg-info
+.eggs
+build
+dist
+
+# Logs and local databases.
+# Логи и локальные базы.
+logs
+*.log
+*.log.*
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+database.db
+
+# Uploaded and runtime files.
+# Загруженные и рабочие файлы.
+photo_matches
+app/photo_matches
+postgres_data
+pg_data
+*.tmp
+*.temp
+*.bak
+*.backup
+*.old
+*.swp
+*.swo
+*~
+nohup.out
+*.pid
