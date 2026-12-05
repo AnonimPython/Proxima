@@ -2,7 +2,7 @@
 ACCESS CHECKER FOR STAFF COMMANDS | ПРОВЕРКА ДОСТУПА ДЛЯ STAFF КОМАНД
 '''
 
-#* Иерархия ролей | Role hierarchy:
+#* Role hierarchy | Иерархия ролей:
 #* creator > admin > staff > match_checker > player
 
 from sqlmodel import Session, select

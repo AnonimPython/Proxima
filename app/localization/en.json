@@ -10,7 +10,7 @@
     "confirm":"✅ Confirm",
     "remake":"✏️ Edit",
     "nickname_rules_extra": "• Letters (EN/RU), numbers, _ and -\n• 2-16 characters",
-    "nickname_invalid_chars": "❌ Nickname contains invalid characters!\n\nAllowed: letters (EN/RU), numbers, _, -",
+    "nickname_invalid_chars": "❌ Nickname contains invalid characters!\n\nAllowed: letters (EN), numbers, _, -",
     "nickname_taken": "❌ This nickname is already taken!\n\nChoose another one."
   },
   "project_info": {

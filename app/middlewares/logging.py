@@ -1,11 +1,18 @@
 '''
 ACTION LOGGING MIDDLEWARE | ЛОГИРОВАНИЕ ДЕЙСТВИЙ ИГРОКОВ
-#* Логирует команды и callback'и в Loguru
+
+Writes commands and callbacks to Loguru files and the SQL database.
+Пишет команды и callback в файлы Loguru и в SQL-базу.
 '''
-from aiogram import BaseMiddleware
-from aiogram.types import Message, CallbackQuery
+
+import asyncio
 from typing import Any
-from app.logger import logger
+
+from aiogram import BaseMiddleware
+from aiogram.types import CallbackQuery, Message
+
+from app.database.action_logs import log_action
+from app.logger import activity_logger
 
 
 class ActionLoggingMiddleware(BaseMiddleware):
@@ -17,13 +24,35 @@ class ActionLoggingMiddleware(BaseMiddleware):
         event: Any,
         data: dict,
     ):
-        #* Просто логируем и пропускаем | Just log and pass through
+        #* Логируем и пропускаем дальше | Log and pass through
         if isinstance(event, Message) and event.text:
             action = "command" if event.text.startswith("/") else "message"
-            logger.info(f"[{action}] @{event.from_user.username}: {event.text}")
+            user = event.from_user
+            username = user.username if user else None
+            activity_logger.info(f"[{action}] @{username}: {event.text}")
+
+            if user:
+                await asyncio.to_thread(
+                    log_action,
+                    user.id,
+                    username,
+                    action,
+                    event.text,
+                )
 
         elif isinstance(event, CallbackQuery):
-            logger.info(f"[callback] @{event.from_user.username}: {event.data}")
+            user = event.from_user
+            username = user.username if user else None
+            activity_logger.info(f"[callback] @{username}: {event.data}")
+
+            if user:
+                await asyncio.to_thread(
+                    log_action,
+                    user.id,
+                    username,
+                    "callback",
+                    event.data or "",
+                )
 
         #* Всегда передаём дальше, даже если логгер упал | Always pass through
         return await handler(event, data)

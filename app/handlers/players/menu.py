@@ -1,24 +1,25 @@
 '''
-FILE FOR WORK WITH SIMPLE COMMANDS | ФАЙЛ ДЛЯ РАБОТЫ С ПРОСТЫМИ КОМАНДАМИ
-'''
-#/ This file exists only for simple commands that do not require editing.
-#/ Данный файл существует только для простых команд которые не требуют редактирования
+PLAYER MENU COMMANDS | КОМАНДЫ МЕНЮ ИГРОКА
 
+/profile, /stats, /top, /history, /help, /support and reply-button handlers.
+Здесь лежат /profile, /stats, /top, /history, /help, /support и обработчики кнопок.
+'''
+#* Regular libs | Постоянные библиотеки
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from sqlmodel import Session, select, func
 import json
 
-from app.handlers.matches import lobby_handler
+from app.handlers.players.matches import lobby_handler
 #* Локализация | Localization
 from app.localization import translate
 #* Keyboards | Клавиатуры
-from app.handlers.keyboards import get_main_keyboard, get_game_keyboard, get_start_keyboard
+from app.handlers.players.keyboards import get_main_keyboard, get_game_keyboard, get_start_keyboard
 #* Database | База данных
-from sqlmodel import Session, select, func
 from app.database.models import (
     engine,
     UsersSchema,
@@ -29,8 +30,7 @@ from app.database.models import (
     FoundMatchSchema,
     MatchPlayersSchema,
 )
-from app.utils.access_checker import has_role, find_user_by_identifier, is_creator, ROLE_HIERARCHY
-from app.logger import logger
+from app.utils.access_checker import has_role, find_user_by_identifier, ROLE_HIERARCHY
 
 router = Router()
 moscow_tz = ZoneInfo("Europe/Moscow")
@@ -174,18 +174,8 @@ def build_profile_text(telegram_id: int, target_id: int = None) -> str:
 
     return text
 
-@router.message(Command("commands"))
-async def commands_handler(message: Message):
-    """Показать список команд по роли | Show commands by role"""
-    telegram_id = message.from_user.id
-
-    #* Определяем роль | Determine role
-    with Session(engine) as session:
-        user = session.exec(
-            select(UsersSchema).where(UsersSchema.telegram_id == telegram_id)
-        ).first()
-        role = user.role if user else "player"
-
+def build_commands_text(role: str) -> str:
+    """Build the command list for one role | Собирает список команд для роли"""
     player_cmds = (
         "📋 <b>Доступные команды</b>\n\n"
         "👤 <b>Основные</b>\n"
@@ -212,9 +202,7 @@ async def commands_handler(message: Message):
         "\n👮 <b>Staff</b>\n"
         "/profile [ник] - Профиль игрока\n"
         "/warns [ник] - Варны игрока\n"
-        "/mod_ban [ник] [время] [причина] - Бан (до 7 дн)\n"
-        "/mod_warn [ник] [причина] - Выдать варн\n"
-        "/mod_unban [ник] - Разбан (свои баны)\n"
+        "/mod_warn [ник] [причина] - Выдать предупреждение\n"
     )
 
     match_checker_cmds = (
@@ -226,13 +214,13 @@ async def commands_handler(message: Message):
         "\n🛡️ <b>Админ</b>\n"
         "/warn [ник] [причина] - Выдать варн\n"
         "/unwarn [ник] - Снять варн\n"
+        "/warns [ник] - Варны игрока\n"
         "/permaban [ник] [причина] - Перманентный бан\n"
         "/admin_ban [ник] [время] [причина] - Временный бан\n"
         "/unban [ник] - Разбан\n"
         "/banlist - Список банов\n"
         "/banhistory [ник] - История банов\n"
         "/make_staff [ник] - Назначить staff\n"
-        "/make_match_checker [ник] - Назначить match checker\n"
     )
 
     creator_cmds = (
@@ -242,17 +230,33 @@ async def commands_handler(message: Message):
     )
 
     text = player_cmds
+    role_level = ROLE_HIERARCHY.get(role, ROLE_HIERARCHY["player"])
 
-    if has_role(telegram_id, "staff"):
-        text += staff_cmds
-    if has_role(telegram_id, "match_checker"):
+    if role == "match_checker":
         text += match_checker_cmds
-    if has_role(telegram_id, "admin"):
+    if role == "staff":
+        text += staff_cmds
+    if role_level >= ROLE_HIERARCHY["admin"]:
         text += admin_cmds
-    if is_creator(telegram_id):
+    if role == "creator":
         text += creator_cmds
 
-    await message.answer(text, parse_mode="HTML")
+    return text
+
+
+@router.message(Command("commands"))
+async def commands_handler(message: Message):
+    """Показать список команд по роли | Show commands by role"""
+    telegram_id = message.from_user.id
+
+    #* One DB read is enough to build the role-based list | Одного чтения БД достаточно
+    with Session(engine) as session:
+        user = session.exec(
+            select(UsersSchema).where(UsersSchema.telegram_id == telegram_id)
+        ).first()
+        role = user.role if user else "player"
+
+    await message.answer(build_commands_text(role), parse_mode="HTML")
 
 @router.message(Command("help"))
 async def help_handler(message: Message):
@@ -506,5 +510,5 @@ async def support_btn_handler(message: Message):
 @router.message(F.text.in_(["🚀 Начать регистрацию", "🚀 Start registration"]))
 async def register_btn_handler(message: Message, state: FSMContext):
     """Обработчик кнопки регистрации | Register button handler"""
-    from app.handlers.start import command_register_handler
+    from app.handlers.players.start import command_register_handler
     await command_register_handler(message, state)

@@ -1,5 +1,8 @@
 '''
-ADMIN COMMANDS - ONLY FOR ADMINS
+ADMIN COMMANDS | КОМАНДЫ АДМИНИСТРАТОРОВ
+
+Only admins can use these commands.
+Эти команды доступны только администраторам.
 '''
 
 from aiogram import Router
@@ -94,11 +97,11 @@ async def make_me_admin(message: Message):
         else:
             await message.answer(translate('admin.make_admin.user_not_found', message.from_user.id))
 
-@router.message(Command("make_moderator"))
-async def make_moderator_command(message: Message):
+@router.message(Command("make_staff", "make_moderator"))
+async def make_staff_command(message: Message):
     """
-        Сделать пользователя модератором
-        Make user a moderator
+        Сделать пользователя staff
+        Make user staff
     """
     
     if not is_admin(message.from_user.id):
@@ -119,7 +122,7 @@ async def make_moderator_command(message: Message):
     
     with Session(engine) as session:
         user_to_promote = session.exec(select(UsersSchema).where(UsersSchema.user_id == user.user_id)).first()
-        user_to_promote.role = "moderator"
+        user_to_promote.role = "staff"
         session.commit()
     
     admin_username = message.from_user.username or translate('admin.default_name', message.from_user.id)

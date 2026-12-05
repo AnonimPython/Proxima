@@ -22,15 +22,8 @@ class Config:
         f"{os.getenv('POSTGRES_DB', 'proxima_db')}"
     )
 
-    # MongoDB | Логи
-    MONGO_URI = os.getenv(
-        "MONGO_URI",
-        f"mongodb://{os.getenv('MONGO_USER', 'proxima')}:{os.getenv('MONGO_PASS', 'proxima_pass')}@"
-        f"{os.getenv('MONGO_HOST', 'localhost')}:{os.getenv('MONGO_PORT', '27017')}/"
-    )
-
     # Чат для репортов | Report chat
-    REPORT_CHAT_ID = int(os.getenv("REPORT_CHAT_ID", "-1003025342414"))
+    REPORT_CHAT_ID = int(os.getenv("REPORT_CHAT_ID", "-1000000000000"))
 
 config = Config()
 

@@ -1,5 +1,8 @@
 '''
-MODERATOR COMMANDS - FOR MODERATORS
+MODERATOR COMMANDS | КОМАНДЫ МОДЕРАТОРОВ
+
+Moderators can warn players; bans are admin-only.
+Модераторы выдают предупреждения; баны доступны только админам.
 '''
 
 from aiogram import Router
@@ -11,7 +14,7 @@ from app.database.models import engine, UsersSchema, UserBansSchema
 from zoneinfo import ZoneInfo
 import re
 
-from app.utils.access_checker import is_moderator, find_user_by_identifier, can_ban_user
+from app.utils.access_checker import is_admin, is_moderator, find_user_by_identifier, can_ban_user
 from app.localization import translate
 
 router = Router()
@@ -65,11 +68,11 @@ async def ban_user(
 @router.message(Command("mod_ban"))
 async def mod_ban_command(message: Message):
     """
-        Временный бан (модератор) - максимум 7 дней
-        Temporary ban (moderator) - max 7 days    
+        Временный бан (админ) - максимум 7 дней
+        Temporary ban (admins only) - max 7 days
     """
     
-    if not is_moderator(message.from_user.id):
+    if not is_admin(message.from_user.id):
         await message.answer(translate('moderator.no_access', message.from_user.id))
         return
     
@@ -235,11 +238,11 @@ async def mod_warn_command(message: Message):
 @router.message(Command("mod_unban"))
 async def mod_unban_command(message: Message):
     """
-        Разбан пользователя (только свои баны)
-        Unban users (only my moderator who ban)
+        Разбан пользователя (только админы)
+        Unban users (admins only)
     """
     
-    if not is_moderator(message.from_user.id):
+    if not is_admin(message.from_user.id):
         await message.answer(translate('moderator.no_access', message.from_user.id))
         return
     

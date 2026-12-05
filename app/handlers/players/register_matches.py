@@ -1,10 +1,12 @@
 '''
 MATCH REGISTRATION HANDLER
+ОБРАБОТЧИК РЕГИСТРАЦИИ МАТЧЕЙ
 '''
 
 import os
 import uuid
 from aiogram import Router, F
+from aiogram.enums import ButtonStyle
 from aiogram.types import Message, ContentType, CallbackQuery
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -14,7 +16,7 @@ from sqlmodel import Session, select
 from app.database.models import engine, MatchesSchema, MatchPlayersSchema, UsersSchema, MatchPhotosSchema, GameProfilesSchema
 from zoneinfo import ZoneInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from app.logger import logger
+from app.logger import game_logger
 
 router = Router()
 moscow_tz = ZoneInfo("Europe/Moscow")
@@ -31,7 +33,7 @@ class MatchRegistrationStates(StatesGroup):
 def get_cancel_keyboard():
     """Создает клавиатуру с кнопкой отмены | Creates keyboard with cancel button"""
     builder = InlineKeyboardBuilder()
-    builder.button(text="❌ Отмена", callback_data="cancel_registration")
+    builder.button(text="❌ Отмена", callback_data="cancel_registration", style=ButtonStyle.DANGER)
     return builder.as_markup()
 
 @router.message(Command("match_register"))
@@ -238,7 +240,7 @@ async def process_match_photo(message: Message, state: FSMContext):
             parse_mode="HTML",
             reply_markup=get_cancel_keyboard()
         )
-        logger.error(f"Error saving photo: {e}")
+        game_logger.error(f"Error saving photo: {e}")
 
 @router.message(MatchRegistrationStates.waiting_for_photo)
 async def wrong_content_type(message: Message):

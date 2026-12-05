@@ -163,9 +163,20 @@ class ReportsSchema(SQLModel, table=True):
     report_chat_message_id: Optional[int] = Field(default=None)
     created_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz))
 
+class ActionLogsSchema(SQLModel, table=True):
+    '''Действия пользователей | User actions'''
+    __tablename__ = "action_logs"
+
+    log_id: Optional[int] = Field(default=None, primary_key=True)
+    telegram_id: int = Field(sa_type=BigInteger, index=True, nullable=False)
+    username: Optional[str] = Field(default=None)
+    action_type: str = Field(index=True, nullable=False)  # command | message | callback
+    details: Optional[str] = Field(default=None)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(moscow_tz), index=True)
+
 #* Создание БД (PostgreSQL) | Create database (PostgreSQL)
 from app.config import config as app_config
-from app.logger import logger
+from app.logger import server_logger
 
 engine = create_engine(app_config.DATABASE_URL, echo=False)
 
@@ -176,22 +187,22 @@ MAX_RETRIES = 5
 for attempt in range(1, MAX_RETRIES + 1):
     try:
         SQLModel.metadata.create_all(engine)
-        logger.info("✅ Database tables created | Таблицы БД созданы")
+        server_logger.info("✅ Database tables created | Таблицы БД созданы")
 
         #* Миграция: telegram_id → BIGINT | Migration: telegram_id → BIGINT
         try:
             with engine.connect() as conn:
                 conn.execute(text("ALTER TABLE users ALTER COLUMN telegram_id TYPE BIGINT;"))
                 conn.commit()
-            logger.info("✅ Migration: telegram_id → BIGINT")
+            server_logger.info("✅ Migration: telegram_id → BIGINT")
         except Exception:
             pass
 
         break
     except Exception as e:
         if attempt < MAX_RETRIES:
-            logger.warning(f"⏳ DB not ready (attempt {attempt}/{MAX_RETRIES}): {e}")
+            server_logger.warning(f"⏳ DB not ready (attempt {attempt}/{MAX_RETRIES}): {e}")
             time.sleep(3)
         else:
-            logger.error(f"❌ Failed to create tables: {e}")
+            server_logger.error(f"❌ Failed to create tables: {e}")
             raise

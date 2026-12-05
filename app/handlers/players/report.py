@@ -1,11 +1,14 @@
 '''
-PLAYER REPORT HANDLER | ЖАЛОБЫ НА ИГРОКОВ
-#* /report @username_or_nick reason — жалоба на игрока
-#* Отправляется в чат (-1003025342414), где только бот пишет
-#* Админ/staff нажимает "Принять заявку" → бот пишет в ЛС заявителю
+PLAYER REPORT HANDLER
+ОБРАБОТЧИК ЖАЛОБ НА ИГРОКОВ
+
+/report @username_or_nick reason - жалоба на игрока
+Отправляется в чат из REPORT_CHAT_ID, где только бот пишет
+Админ или staff нажимает "Принять заявку", бот пишет в ЛС заявителю
 '''
 
 from aiogram import Router, F, Bot
+from aiogram.enums import ButtonStyle
 from aiogram.types import Message, CallbackQuery
 from aiogram.filters import Command
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -30,11 +33,13 @@ def get_accept_keyboard(report_id: int, reporter_username: str, accused_identifi
     builder = InlineKeyboardBuilder()
     builder.button(
         text='✅ Принять заявку',
-        callback_data=f'accept_report:{report_id}'
+        callback_data=f'accept_report:{report_id}',
+        style=ButtonStyle.SUCCESS,
     )
     builder.button(
         text='💬 Связаться с жалобщиком',
-        url=f'https://t.me/{reporter_username}?text={quote(initial_msg)}'
+        url=f'https://t.me/{reporter_username}?text={quote(initial_msg)}',
+        style=ButtonStyle.PRIMARY,
     )
     builder.adjust(1)
     return builder.as_markup()

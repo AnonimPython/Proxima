@@ -1,11 +1,20 @@
-from aiogram.types import (ReplyKeyboardMarkup, KeyboardButton,
-                           InlineKeyboardButton,InlineKeyboardMarkup)
-#* Usings Bilders
-from aiogram.utils.keyboard import ReplyKeyboardBuilder,InlineKeyboardBuilder
-#* Локализация | Localization
-from ..localization import translate
-# Основные команды | Main commands
+# Player reply keyboards.
+# Main menu, registered-player menu and new-player menu live here.
+#
+# Клавиатуры игрока.
+# Главное меню, меню игрока и меню нового пользователя лежат здесь.
+
+from aiogram.types import KeyboardButton
+from aiogram.utils.keyboard import ReplyKeyboardBuilder
+
+from app.localization import translate
+
+
 def get_main_keyboard():
+    """Build the main player keyboard. Returns ReplyKeyboardMarkup.
+
+    Собирает главную клавиатуру игрока. Возвращает ReplyKeyboardMarkup.
+    """
     builder = ReplyKeyboardBuilder()
     
     # Добавляем кнопки
@@ -28,9 +37,11 @@ def get_main_keyboard():
     
     return builder.as_markup(resize_keyboard=True)
 
-# Клавиатура только для зарегистрированных пользователей
-# Keyboard only for user who auth in project
 def get_game_keyboard():
+    """Build the keyboard for registered players. Returns ReplyKeyboardMarkup.
+
+    Собирает клавиатуру для зарегистрированных игроков. Возвращает ReplyKeyboardMarkup.
+    """
     builder = ReplyKeyboardBuilder()
     
     builder.add(
@@ -49,9 +60,11 @@ def get_game_keyboard():
     builder.adjust(2, 2)
     return builder.as_markup(resize_keyboard=True)
 
-# Клавиатура для незарегистрированных
-# Keyboard for new users
 def get_start_keyboard():
+    """Build the keyboard for new players. Returns ReplyKeyboardMarkup.
+
+    Собирает клавиатуру для новых игроков. Возвращает ReplyKeyboardMarkup.
+    """
     builder = ReplyKeyboardBuilder()
     
     builder.add(

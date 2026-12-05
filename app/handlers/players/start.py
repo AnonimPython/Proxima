@@ -1,10 +1,14 @@
 '''
-FILE FOR WORK WITH COMMANDS | ФАЙЛ ДЛЯ РАБОТЫ С КОМАНДАМИ
+PLAYER START AND REGISTRATION | СТАРТ И РЕГИСТРАЦИЯ ИГРОКА
+
+/start, /project, /register and the registration steps live here.
+Здесь лежат /start, /project, /register и шаги регистрации.
 '''
 
 import re
 import os
 from aiogram import F, Router
+from aiogram.enums import ButtonStyle
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, CallbackQuery, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
 from datetime import datetime
@@ -16,7 +20,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from app.localization import translate
 from app.config import Config
 #* Keyboards | Клавиатуры
-from app.handlers.keyboards import get_main_keyboard, get_game_keyboard, get_start_keyboard
+from app.handlers.players.keyboards import get_main_keyboard, get_game_keyboard, get_start_keyboard
 #* Database | База данных
 from sqlmodel import Session, select
 from app.database.models import (
@@ -60,8 +64,8 @@ def get_phone_keyboard():
 def get_confirmation_keyboard():
     """Создает клавиатуру подтверждения | Creates confirmation keyboard"""
     builder = InlineKeyboardBuilder()
-    builder.button(text=f"{translate('start.confirm')}\n", callback_data="confirm_registration")
-    builder.button(text=f"{translate('start.remake')}\n", callback_data="edit_registration")
+    builder.button(text=f"{translate('start.confirm')}\n", callback_data="confirm_registration", style=ButtonStyle.SUCCESS)
+    builder.button(text=f"{translate('start.remake')}\n", callback_data="edit_registration", style=ButtonStyle.PRIMARY)
     builder.adjust(2)
     return builder.as_markup()
 

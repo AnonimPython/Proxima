@@ -2,15 +2,19 @@
 WARN SYSTEM | СИСТЕМА ВАРНОВ
 '''
 
+#* Regular libs | Постоянные библиотеки
 from aiogram import Router, F
 from aiogram.types import Message
 from aiogram.filters import Command
 from datetime import datetime, timedelta
 from sqlmodel import Session, select
+from zoneinfo import ZoneInfo
+
+#* Internal libraries | Внутренние библиотеки проекта
 from app.database.models import engine, UsersSchema, GameProfilesSchema, WarnsSchema, UserBansSchema
 from app.localization import translate
+from app.logger import moderation_logger
 from app.utils.access_checker import is_admin, is_staff, find_user_by_identifier, can_ban_user
-from zoneinfo import ZoneInfo
 
 router = Router()
 moscow_tz = ZoneInfo("Europe/Moscow")
@@ -56,6 +60,9 @@ def auto_ban_for_warn_limit(user_id: int, nickname: str, league: str):
             session.add(new_ban)
             session.commit()
 
+    moderation_logger.warning(
+        f"Автобан за лимит варнов: user_id={user_id}, nickname={nickname}, league={league}, until={unban_time:%d.%m.%Y %H:%M}"
+    )
     return unban_time
 
 @router.message(Command("warn"))
@@ -116,6 +123,9 @@ async def warn_command(message: Message):
 
     #* Уведомление админу | Notification to admin
     staff_username = message.from_user.username or "Admin"
+    moderation_logger.info(
+        f"Варн: @{staff_username} -> {nickname} ({user.telegram_id}), причина: {reason}, всего активных: {warn_count}"
+    )
     await message.answer(
         translate('warns.warned', telegram_id, nickname=nickname, reason=reason, staff=staff_username, count=warn_count),
         parse_mode="HTML"
@@ -203,6 +213,9 @@ async def unwarn_command(message: Message):
         session.commit()
 
     staff_username = message.from_user.username or "Admin"
+    moderation_logger.info(
+        f"Снят варн: @{staff_username} -> {nickname} ({user.telegram_id})"
+    )
     await message.answer(
         translate('warns.unwarn_success', telegram_id, nickname=nickname, staff=staff_username),
         parse_mode="HTML"
@@ -251,7 +264,7 @@ async def warns_info_command(message: Message):
 
         warned_date = warn.warned_at.strftime('%d.%m.%Y %H:%M')
 
-        #* Причину видит только staff+ | Reason visible only to staff+
+        #* Причину видит только staff и выше | Only staff and above can see the reason. 
         if is_staff_user:
             #* Кто выдал | Who issued
             with Session(engine) as session:

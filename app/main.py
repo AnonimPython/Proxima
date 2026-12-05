@@ -5,6 +5,12 @@
 ▐▌ ▐▌▐▌  ▐▌▝▚▄▞▘▐▌  ▐▌▗▄█▄▖▐▌  ▐▌▐▌     ▐▌    █  ▐▌ ▐▌▝▚▄▞▘▐▌  ▐▌
 '''
 
+# Bot entry point.
+# Loads env, registers routers and starts polling.
+#
+# Точка входа бота.
+# Загружает env, регистрирует роутеры и запускает polling.
+
 import asyncio
 import os
 from dotenv import load_dotenv
@@ -15,21 +21,26 @@ from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 
-#* Loguru + MongoDB
-from app.logger import logger, setup_mongo, close_mongo
+#* Логирование | Logging
+from app.logger import server_logger
 
-#* Routers
-from app.handlers.start import router as start_router
-from app.handlers.base_commands import router as bs_router
-from app.handlers.matches import router as matches_router
-from app.handlers.clans import router as clans_router
-from app.handlers.personal.admin import router as admin_router
-from app.handlers.personal.moderator import router as moderator_router
-from app.handlers.register_matches import router as register_matches_router
-from app.handlers.warns import router as warns_router
-from app.handlers.alert import router as alert_router
-from app.handlers.report import router as report_router
-from app.handlers.rename import router as rename_router
+#* Игроки | Players
+from app.handlers.players.start import router as start_router
+from app.handlers.players.menu import router as menu_router
+from app.handlers.players.matches import router as matches_router
+from app.handlers.players.clans import router as clans_router
+from app.handlers.players.register_matches import router as register_matches_router
+from app.handlers.players.report import router as report_router
+from app.handlers.players.rename import router as rename_router
+
+#* Персонал | Staff
+from app.handlers.staff.admin import router as admin_router
+from app.handlers.staff.moderator import router as moderator_router
+from app.handlers.staff.warns import router as warns_router
+from app.handlers.staff.alert import router as alert_router
+
+#* Служебные команды | Dev commands
+from app.handlers.dev.buttons_demo import router as buttons_demo_router
 
 #* Middlewares
 from app.middlewares.logging import ActionLoggingMiddleware
@@ -47,35 +58,33 @@ dp.message.middleware(ActionLoggingMiddleware())
 dp.callback_query.middleware(ActionLoggingMiddleware())
 
 async def main():
-    logger.info("🚀 Starting Proxima bot | Запуск Proxima бота")
-
-    #* Подключаем MongoDB | Connect MongoDB
-    await setup_mongo()
+    server_logger.info("🚀 Starting Proxima bot | Запуск Proxima бота")
 
     #* Регистрируем роутеры | Register routers
+    #* Порядок простой: игроки, персонал, служебные команды.
+    #* Simple order: players, staff, dev commands.
     dp.include_routers(
         start_router,
-        bs_router,
+        menu_router,
         matches_router,
         clans_router,
-        admin_router,
-        moderator_router,
         register_matches_router,
-        warns_router,
-        alert_router,
         report_router,
         rename_router,
+        admin_router,
+        moderator_router,
+        warns_router,
+        alert_router,
+        buttons_demo_router,
     )
 
-    logger.info("✅ Bot started | Бот запущен")
+    server_logger.info("✅ Bot started | Бот запущен")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        logger.info("❌ Bot stopped | Бот остановлен")
+        server_logger.info("❌ Bot stopped | Бот остановлен")
     except Exception as e:
-        logger.error(f"Fatal error: {e}")
-    finally:
-        asyncio.run(close_mongo())
+        server_logger.error(f"Fatal error: {e}")
