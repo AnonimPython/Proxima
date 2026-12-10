@@ -97,11 +97,11 @@ async def start_handler(message: Message):
         user = session.exec(statement).first()
 
         if not user:
-            # Создаём пользователя | Create new user
+            # Создаём пользователя | Create new user (identity = telegram_id)
             role = "creator" if str(telegram_id) == CREATOR_TG_ID else "player"
             user = UsersSchema(
                 telegram_id=telegram_id,
-                username=username,
+                username=message.from_user.username,
                 first_name=first_name,
                 last_name=last_name,
                 role=role,
@@ -116,8 +116,23 @@ async def start_handler(message: Message):
                 reply_markup=get_start_keyboard()
             )
         else:
+            # Синхронизируем TG-профиль, но идентификатор игрока = telegram_id (не меняется при смене username)
+            changed = False
+            if user.username != message.from_user.username:
+                user.username = message.from_user.username
+                changed = True
+            if user.first_name != first_name:
+                user.first_name = first_name
+                changed = True
+            if user.last_name != last_name:
+                user.last_name = last_name
+                changed = True
+            if changed:
+                session.add(user)
+                session.commit()
+
             await message.answer(
-                f"{translate('start.welcome_back', telegram_id, username=username, project_name=Config.BOT_NAME)}\n\n"
+                f"{translate('start.welcome_back', telegram_id, username=(message.from_user.username or first_name), project_name=Config.BOT_NAME)}\n\n"
                 "Доступные команды:\n"
                 "/profile - Профиль\n"
                 "/lobby - Найти лобби\n"

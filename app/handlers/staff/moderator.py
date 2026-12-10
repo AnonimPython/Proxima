@@ -250,21 +250,17 @@ async def mod_unban_command(message: Message):
     if len(parts) < 2:
         await message.answer(translate('moderator.unban.wrong_format', message.from_user.id), parse_mode="HTML")
         return
-    
+
     identifier = parts[1]
-    
+    user, error = find_user_by_identifier(identifier)
+    if error:
+        await message.answer(error)
+        return
+
     with Session(engine) as session:
-        user = session.exec(select(UsersSchema).where(UsersSchema.username == identifier)).first()
-        if not user and identifier.isdigit():
-            # Пробуем найти по ID
-            user = session.exec(select(UsersSchema).where(UsersSchema.telegram_id == int(identifier))).first()
-            if not user:
-                await message.answer(translate('moderator.unban.user_not_found', message.from_user.id, identifier=identifier))
-                return
-        
         # Находим модератора | Find a moderator
         moderator = session.exec(select(UsersSchema).where(UsersSchema.telegram_id == message.from_user.id)).first()
-        
+
         # Находим только те баны, которые выдал этот модератор
         # We find only those bans issued by this moderator
         active_bans = session.exec(select(UserBansSchema).where(
@@ -272,7 +268,7 @@ async def mod_unban_command(message: Message):
             UserBansSchema.is_active == True,
             UserBansSchema.banned_by == moderator.user_id
         )).all()
-        
+
         if not active_bans:
             await message.answer(translate('moderator.unban.no_bans', message.from_user.id, identifier=identifier))
             return

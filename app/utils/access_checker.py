@@ -87,27 +87,33 @@ def can_ban_user(executor_id: int, target_user) -> bool:
         return executor_level > target_level
 
 def find_user_by_identifier(identifier: str):
-    """Находит пользователя по username, nickname или Telegram ID | Find user by identifier"""
+    """Находит пользователя по username, nickname или Telegram ID | Find user by identifier.
+    Identity source of truth is telegram_id (immutable). Username is only a lookup alias.
+    """
     with Session(engine) as session:
-        if identifier.isdigit():
-            telegram_id = int(identifier)
+        raw = (identifier or "").strip()
+        if raw.lower().startswith("id:"):
+            raw = raw[3:].strip()
+
+        if raw.isdigit():
+            telegram_id = int(raw)
             user_stmt = select(UsersSchema).where(UsersSchema.telegram_id == telegram_id)
             user = session.exec(user_stmt).first()
             if not user:
                 # Пробуем найти по game_id | Try to find by game_id
                 from app.database.models import GameProfilesSchema
                 profile = session.exec(
-                    select(GameProfilesSchema).where(GameProfilesSchema.game_id == identifier)
+                    select(GameProfilesSchema).where(GameProfilesSchema.game_id == raw)
                 ).first()
                 if profile:
                     user = session.exec(
                         select(UsersSchema).where(UsersSchema.user_id == profile.user_id)
                     ).first()
             if not user:
-                return None, f"❌ Пользователь с ID {identifier} не найден"
+                return None, f"❌ Пользователь с Telegram ID {raw} не найден"
             return user, ""
 
-        username = identifier.replace('@', '').strip()
+        username = raw.replace('@', '').strip()
 
         user_stmt = select(UsersSchema).where(UsersSchema.username == username)
         user = session.exec(user_stmt).first()
