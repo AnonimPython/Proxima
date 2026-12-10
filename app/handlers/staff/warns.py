@@ -15,6 +15,7 @@ from app.database.models import engine, UsersSchema, GameProfilesSchema, WarnsSc
 from app.localization import translate
 from app.logger import moderation_logger
 from app.utils.access_checker import is_admin, is_staff, find_user_by_identifier, can_ban_user
+# from app.utils.rich_tables import send_table, tg_username
 
 router = Router()
 moscow_tz = ZoneInfo("Europe/Moscow")
@@ -254,6 +255,21 @@ async def warns_info_command(message: Message):
         )
         return
 
+    # rows = []
+    # for warn in warns[:15]:
+    #     status = "активен / active" if (warn.is_active and warn.expires_at > now) else "истёк / expired"
+    #     warned_date = warn.warned_at.strftime('%d.%m.%Y %H:%M')
+    #     expires = warn.expires_at.strftime('%d.%m.%Y %H:%M') if warn.expires_at else "-"
+    #     if is_staff_user:
+    #         with Session(engine) as session:
+    #             warner = session.exec(select(UsersSchema).where(UsersSchema.user_id == warn.warned_by)).first()
+    #             staff_name = tg_username(warner) if warner else "Unknown"
+    #         rows.append([warned_date, status, warn.reason, staff_name, expires])
+    #     else:
+    #         rows.append([warned_date, status, expires])
+    # headers = ["Дата / Date", "Статус / Status", "Причина / Reason", "Кто выдал / By", "Истекает / Expires"] if is_staff_user else ["Дата / Date", "Статус / Status", "Истекает / Expires"]
+    # await send_table(message, f"История варнов / Warn history: {nickname} ({tg_username(user)}, id:{user.telegram_id})", headers, rows)
+
     text = translate('warns.info_title', telegram_id, nickname=nickname)
 
     for i, warn in enumerate(warns[:10], 1):
@@ -264,7 +280,7 @@ async def warns_info_command(message: Message):
 
         warned_date = warn.warned_at.strftime('%d.%m.%Y %H:%M')
 
-        #* Причину видит только staff и выше | Only staff and above can see the reason. 
+        #* Причину видит только staff и выше | Only staff and above can see the reason.
         if is_staff_user:
             #* Кто выдал | Who issued
             with Session(engine) as session:

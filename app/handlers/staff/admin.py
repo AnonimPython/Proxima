@@ -10,7 +10,7 @@ from aiogram.types import Message
 from aiogram.filters import Command
 from datetime import datetime, timedelta
 from sqlmodel import Session, select
-from app.database.models import engine, UsersSchema, UserBansSchema
+from app.database.models import engine, UsersSchema, UserBansSchema, GameProfilesSchema
 from zoneinfo import ZoneInfo
 import re
 import os
@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 
 from app.utils.access_checker import is_admin, find_user_by_identifier, can_ban_user
 from app.localization import translate
+# from app.utils.rich_tables import send_table, format_ban_type, tg_username
 
 load_dotenv()
 
@@ -268,23 +269,22 @@ async def unban_command(message: Message):
     if len(parts) < 2:
         await message.answer(translate('admin.unban.wrong_format', message.from_user.id), parse_mode="HTML")
         return
-    
-    username = parts[1].replace('@', '')
-    
+
+    identifier = parts[1]
+    user, error = find_user_by_identifier(identifier)
+    if error:
+        await message.answer(error)
+        return
+
     with Session(engine) as session:
-        user = session.exec(select(UsersSchema).where(UsersSchema.username == username)).first()
-        if not user:
-            await message.answer(translate('admin.unban.user_not_found', message.from_user.id, username=username))
-            return
-        
         unbanned_by_user = session.exec(select(UsersSchema).where(UsersSchema.telegram_id == message.from_user.id)).first()
         active_bans = session.exec(select(UserBansSchema).where(
             UserBansSchema.user_id == user.user_id,
             UserBansSchema.is_active == True
         )).all()
-        
+
         if not active_bans:
-            await message.answer(translate('admin.unban.no_bans', message.from_user.id, username=username))
+            await message.answer(translate('admin.unban.no_bans', message.from_user.id, username=(user.username or user.telegram_id)))
             return
         
         for ban in active_bans:
@@ -302,7 +302,7 @@ async def unban_command(message: Message):
             translate(
                 'admin.unban.success',
                 message.from_user.id,
-                username=username,
+                username=(user.username or user.telegram_id),
                 admin_username=admin_username,
                 time=current_time
             ),
@@ -328,9 +328,26 @@ async def banlist_command(message: Message):
         if not active_bans:
             await message.answer(translate('admin.banlist.empty', message.from_user.id), parse_mode="HTML")
             return
-        
+
+        # rows = []
+        # for ban, user in active_bans:
+        #     profile = session.exec(select(GameProfilesSchema).where(GameProfilesSchema.user_id == user.user_id)).first()
+        #     nick = profile.nickname if profile else (user.first_name or "—")
+        #     ban_time = ban.banned_at.strftime('%d.%m.%Y %H:%M')
+        #     if ban.duration_minutes > 0 and ban.unbanned_at:
+        #         until = ban.unbanned_at.strftime('%d.%m.%Y %H:%M')
+        #     else:
+        #         until = "навсегда / forever"
+        #     rows.append([tg_username(user), nick, format_ban_type(ban.ban_type), ban.reason, ban_time, until])
+        # await send_table(
+        #     message,
+        #     "Список активных банов / Active bans",
+        #     ["TG юзернейм / TG username", "Игровое имя / Nickname", "Тип / Type", "Причина / Reason", "Когда / When", "До / Until"],
+        #     rows,
+        # )
+
         ban_list_text = translate('admin.banlist.title', message.from_user.id)
-        
+
         for ban, user in active_bans:
             ban_time = ban.banned_at.strftime('%d.%m.%Y %H:%M')
             ban_list_text += f"👤 {user.username or user.telegram_id}\n"
@@ -342,7 +359,7 @@ async def banlist_command(message: Message):
             else:
                 ban_list_text += translate('admin.banlist.permanent', message.from_user.id) + "\n"
             ban_list_text += "─" * 30 + "\n"
-        
+
         await message.answer(ban_list_text, parse_mode="HTML")
 
 @router.message(Command("banhistory"))
@@ -382,13 +399,27 @@ async def banhistory_command(message: Message):
                 parse_mode="HTML"
             )
             return
-        
+
+        # profile = session.exec(select(GameProfilesSchema).where(GameProfilesSchema.user_id == user.user_id)).first()
+        # nick = profile.nickname if profile else (user.first_name or "—")
+        # rows = []
+        # for ban in ban_history[:15]:
+        #     ban_time = ban.banned_at.strftime('%d.%m.%Y %H:%M')
+        #     status = "активен / active" if ban.is_active else "снят / removed"
+        #     rows.append([tg_username(user), nick, format_ban_type(ban.ban_type), ban.reason, ban_time, status])
+        # await send_table(
+        #     message,
+        #     f"История банов / Ban history: {nick} ({tg_username(user)}, id:{user.telegram_id})",
+        #     ["TG юзернейм / TG username", "Игровое имя / Nickname", "Тип / Type", "Причина / Reason", "Когда / When", "Статус / Status"],
+        #     rows,
+        # )
+
         history_text = translate('admin.banhistory.title', message.from_user.id, identifier=identifier)
-        
+
         for i, ban in enumerate(ban_history[:10], 1):  # Ограничиваем 10 последними банами | can see only last 10 ban users
             ban_time = ban.banned_at.strftime('%d.%m.%Y %H:%M')
             status = translate('admin.banhistory.active', message.from_user.id) if ban.is_active else translate('admin.banhistory.removed', message.from_user.id)
-            
+
             history_text += f"{i}. {ban.ban_type}\n"
             history_text += f"   ⏰ {ban_time} | {status}\n"
             history_text += f"   📝 {ban.reason}\n"
@@ -396,8 +427,8 @@ async def banhistory_command(message: Message):
                 unban_time = ban.unbanned_at_time.strftime('%d.%m.%Y %H:%M')
                 history_text += translate('admin.banhistory.unbanned_at', message.from_user.id, time=unban_time) + "\n"
             history_text += "   " + "─" * 20 + "\n"
-        
+
         if len(ban_history) > 10:
             history_text += translate('admin.banhistory.more_records', message.from_user.id, count=len(ban_history) - 10)
-        
+
         await message.answer(history_text, parse_mode="HTML")
