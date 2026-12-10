@@ -7,7 +7,7 @@
 LOBBY_CONFIG = {
     "1": 10,
     "2": 10,
-    "3": 10,
+    "3": 2,
     "4": 10,
     "5": 4,
 }
@@ -15,9 +15,7 @@ LOBBY_CONFIG = {
 MAPS = [
     "Sandstone",
     "Breeze",
-    "Dune",
-    "Hanami",
     "Province",
     "Rust",
-    "Zone 7",
+    "Zone 9",
 ]
