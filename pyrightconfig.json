@@ -1,0 +1,14 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.11",
+  "include": ["app", "scripts"],
+  "exclude": [
+    "**/__pycache__",
+    "logs",
+    "photo_matches"
+  ],
+  "typeCheckingMode": "off",
+  "reportMissingImports": "none",
+  "useLibraryCodeForTypes": true
+}
